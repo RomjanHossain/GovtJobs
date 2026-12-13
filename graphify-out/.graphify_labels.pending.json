@@ -1,0 +1,21 @@
+{
+  "0": "DetailsScreen.kt",
+  "1": "Neo.kt",
+  "2": "MainActivity.kt",
+  "3": "AllJobsApi",
+  "4": "Endpoint inventory",
+  "5": "PdfCache",
+  "6": "JobWatcher",
+  "7": "Notifier.kt",
+  "8": "ExampleInstrumentedTest.kt",
+  "9": "ExampleUnitTest.kt",
+  "10": "gradlew",
+  "11": "AGENTS.md",
+  "12": "app/build.gradle.kts",
+  "13": "build.gradle.kts",
+  "14": "settings.gradle.kts",
+  "15": "Type.kt",
+  "16": "DetailsScreen",
+  "18": "PdfViewerScreen.kt",
+  "19": "JobPageCache"
+}
