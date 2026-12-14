@@ -37,6 +37,7 @@ import com.capx.govjob.data.pdfLinksFrom
 import com.capx.govjob.data.stripHtml
 import com.capx.govjob.ui.NeoButton
 import com.capx.govjob.ui.NeoCard
+import com.capx.govjob.ui.NeoProgressBar
 import com.capx.govjob.ui.NeoTag
 import com.capx.govjob.ui.theme.NeoCyan
 import com.capx.govjob.ui.theme.NeoGreen
@@ -215,12 +216,8 @@ fun DetailsScreen(
             item {
                 NeoCard(color = NeoCyan) {
                     Text("DOWNLOADING PDF...", fontWeight = FontWeight.Black, fontSize = 12.sp, letterSpacing = 1.sp)
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        if (downloadProgress >= 0) "$downloadProgress%" else "Please wait",
-                        fontWeight = FontWeight.Black,
-                        fontSize = 20.sp
-                    )
+                    Spacer(Modifier.height(6.dp))
+                    NeoProgressBar(percent = downloadProgress)
                 }
             }
         }

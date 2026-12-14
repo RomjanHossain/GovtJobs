@@ -6,6 +6,11 @@ import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -20,14 +25,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.capx.govjob.data.CachedPdf
@@ -143,12 +155,90 @@ private fun PdfPage(renderer: PdfRenderer, index: Int, mutex: Mutex, targetWidth
             )
         }
     } else {
+        ZoomablePage(bmp, "Page ${index + 1}")
+    }
+}
+
+/**
+ * A rendered PDF page with pinch-to-zoom. One-finger drags stay with the parent
+ * list at 1x, and pan the page once zoomed in; double-tap toggles zoom/reset.
+ */
+@Composable
+private fun ZoomablePage(bitmap: Bitmap, contentDescription: String) {
+    var scale by remember { mutableFloatStateOf(1f) }
+    var offset by remember { mutableStateOf(Offset.Zero) }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(6.dp)
+            .clipToBounds()
+            .onSizeChanged { size = it }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    do {
+                        val event = awaitPointerEvent()
+                        val pressed = event.changes.count { it.pressed }
+                        when {
+                            pressed >= 2 -> {
+                                val zoomChange = event.calculateZoom()
+                                val panChange = event.calculatePan()
+                                val centroid = event.calculateCentroid()
+                                val newScale = (scale * zoomChange).coerceIn(1f, 6f)
+                                if (newScale != scale) {
+                                    val factor = newScale / scale
+                                    val center = Offset(size.width / 2f, size.height / 2f)
+                                    val focus = centroid - center
+                                    offset = Offset(
+                                        focus.x * (1 - factor) + offset.x * factor,
+                                        focus.y * (1 - factor) + offset.y * factor
+                                    )
+                                    scale = newScale
+                                }
+                                offset = clampOffset(offset + panChange, scale, size)
+                                event.changes.forEach { it.consume() }
+                            }
+                            pressed == 1 && scale > 1f -> {
+                                offset = clampOffset(offset + event.calculatePan(), scale, size)
+                                event.changes.forEach { it.consume() }
+                            }
+                        }
+                    } while (event.changes.any { it.pressed })
+                }
+            }
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onDoubleTap = {
+                        if (scale > 1f) {
+                            scale = 1f
+                            offset = Offset.Zero
+                        } else {
+                            scale = 2.5f
+                        }
+                    }
+                )
+            }
+    ) {
         Image(
-            bitmap = bmp.asImageBitmap(),
-            contentDescription = "Page ${index + 1}",
-            modifier = Modifier.fillMaxWidth().padding(6.dp)
+            bitmap = bitmap.asImageBitmap(),
+            contentDescription = contentDescription,
+            modifier = Modifier
+                .fillMaxWidth()
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                    translationX = offset.x
+                    translationY = offset.y
+                }
         )
     }
+}
+
+private fun clampOffset(offset: Offset, scale: Float, size: IntSize): Offset {
+    val maxX = size.width * (scale - 1f) / 2f
+    val maxY = size.height * (scale - 1f) / 2f
+    return Offset(offset.x.coerceIn(-maxX, maxX), offset.y.coerceIn(-maxY, maxY))
 }
 
 @Composable

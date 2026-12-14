@@ -1,5 +1,7 @@
 package com.capx.govjob.ui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -7,11 +9,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -26,6 +31,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.capx.govjob.ui.theme.NeoCyan
+import com.capx.govjob.ui.theme.NeoGreen
 import com.capx.govjob.ui.theme.NeoInk
 import com.capx.govjob.ui.theme.NeoMuted
 import com.capx.govjob.ui.theme.NeoWhite
@@ -127,6 +133,43 @@ fun NeoField(
                     .padding(12.dp)
             )
         }
+    }
+}
+
+/** Chunky bordered progress bar with the percentage drawn on top of the fill. */
+@Composable
+fun NeoProgressBar(
+    percent: Int,
+    modifier: Modifier = Modifier,
+    color: Color = NeoYellow
+) {
+    val clamped = percent.coerceIn(0, 100)
+    val fraction by animateFloatAsState(
+        targetValue = clamped / 100f,
+        animationSpec = tween(durationMillis = 250),
+        label = "progress"
+    )
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(30.dp)
+            .background(NeoWhite)
+            .border(3.dp, NeoInk),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            Modifier
+                .fillMaxHeight()
+                .fillMaxWidth(fraction)
+                .background(if (clamped >= 100) NeoGreen else color)
+        )
+        Text(
+            text = if (percent >= 0) "$clamped%" else "PLEASE WAIT",
+            fontWeight = FontWeight.Black,
+            fontSize = 14.sp,
+            letterSpacing = 1.sp,
+            color = NeoInk
+        )
     }
 }
 
