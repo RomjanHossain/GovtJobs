@@ -23,6 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
+        id: checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -52,18 +53,21 @@ jobs:
           fi
 
       - name: Set up JDK
-        uses: actions/setup-java@v4
+        id: java
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '25'
           cache: gradle
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        id: sdk
+        uses: android-actions/setup-android@v4
         with:
           packages: 'platforms;android-37 build-tools;37.0.0'
 
       - name: Prepare signing keystore
+        id: signing
         env:
           KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
@@ -77,6 +81,7 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
 
       - name: Build release APK
+        id: build
         env:
           RELEASE_STORE_FILE: ${{ runner.temp }}/release.keystore
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
@@ -94,6 +99,7 @@ jobs:
           echo "path=dist/GovJob-$TAG.apk" >> "$GITHUB_OUTPUT"
 
       - name: Publish GitHub release
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.tag.outputs.name }}
@@ -104,3 +110,17 @@ jobs:
           else
             gh release create "$TAG" "$APK" --title "$TAG" --generate-notes --verify-tag
           fi
+
+      - name: Diagnose failure
+        if: failure()
+        env:
+          OUTCOMES: >-
+            checkout=${{ steps.checkout.outcome }}
+            tag=${{ steps.tag.outcome }}
+            java=${{ steps.java.outcome }}
+            sdk=${{ steps.sdk.outcome }}
+            signing=${{ steps.signing.outcome }}
+            build=${{ steps.build.outcome }}
+            apk=${{ steps.apk.outcome }}
+            publish=${{ steps.publish.outcome }}
+        run: echo "::error::Failed step outcomes: $OUTCOMES"
