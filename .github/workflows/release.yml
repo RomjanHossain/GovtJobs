@@ -123,4 +123,5 @@ jobs:
             build=${{ steps.build.outcome }}
             apk=${{ steps.apk.outcome }}
             publish=${{ steps.publish.outcome }}
-        run: echo "::error::Failed step outcomes: $OUTCOMES"
+        run: |
+          echo "::error::Failed step outcomes: $OUTCOMES"
