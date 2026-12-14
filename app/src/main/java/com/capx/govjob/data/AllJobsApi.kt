@@ -37,12 +37,6 @@ object AllJobsApi {
     suspend fun publicDetails(jobId: Int): JSONObject =
         ApiClient.get("/govt-jobs/public-details?id=$jobId")
 
-    suspend fun admitCards(): List<Job> {
-        val json = ApiClient.get("/govt-jobs/admit-card-list?page=1&limit=50")
-        val arr = json.optJSONArray("govtJobs") ?: JSONArray()
-        return (0 until arr.length()).map { jobFrom(arr.getJSONObject(it)) }
-    }
-
     suspend fun urgentNotices(): List<String> {
         val json = ApiClient.get("/notices/urgent-list")
         val arr = json.optJSONArray("notices") ?: JSONArray()

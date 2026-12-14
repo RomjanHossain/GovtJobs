@@ -42,7 +42,6 @@ import com.capx.govjob.data.PdfCache
 import com.capx.govjob.data.Session
 import com.capx.govjob.data.Updater
 import com.capx.govjob.ui.UpdateDialog
-import com.capx.govjob.ui.screens.AdmitCardsScreen
 import com.capx.govjob.ui.screens.DetailsScreen
 import com.capx.govjob.ui.screens.JobsScreen
 import com.capx.govjob.ui.screens.LibraryScreen
@@ -58,7 +57,6 @@ import kotlinx.coroutines.launch
 sealed interface Screen {
     data object Jobs : Screen
     data class Details(val job: Job) : Screen
-    data object AdmitCards : Screen
     data object Saved : Screen
     data object Library : Screen
     data class Viewer(val pdf: CachedPdf) : Screen
@@ -148,10 +146,6 @@ fun App() {
                     bookmarks = bookmarks,
                     onOpenPdf = { pdf -> screen = Screen.Viewer(pdf) }
                 )
-                Screen.AdmitCards -> AdmitCardsScreen { job ->
-                    detailsOrigin = Screen.AdmitCards
-                    screen = Screen.Details(job)
-                }
                 Screen.Saved -> SavedScreen(bookmarks) { job ->
                     detailsOrigin = Screen.Saved
                     screen = Screen.Details(job)
@@ -217,9 +211,6 @@ private fun BottomBar(current: Screen, onSelect: (Screen) -> Unit) {
     ) {
         BottomTab("JOBS", current is Screen.Jobs || current is Screen.Details, Modifier.weight(1f)) {
             onSelect(Screen.Jobs)
-        }
-        BottomTab("ADMITS", current is Screen.AdmitCards, Modifier.weight(1f)) {
-            onSelect(Screen.AdmitCards)
         }
         BottomTab("SAVED", current is Screen.Saved, Modifier.weight(1f)) {
             onSelect(Screen.Saved)
