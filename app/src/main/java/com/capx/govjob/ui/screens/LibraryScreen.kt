@@ -54,6 +54,8 @@ fun LibraryScreen(
     cache: PdfCache,
     pageCache: JobPageCache,
     session: Session,
+    versionName: String?,
+    onCheckUpdate: () -> Unit,
     onOpen: (CachedPdf) -> Unit
 ) {
     val context = LocalContext.current
@@ -159,6 +161,19 @@ fun LibraryScreen(
                 pageCache.clear()
                 entries = cache.entries()
                 pages = 0
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+
+        NeoCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("APP VERSION", fontWeight = FontWeight.Black, fontSize = 11.sp, letterSpacing = 1.sp)
+                    Text(versionName ?: "unknown", fontSize = 12.sp)
+                }
+                Spacer(Modifier.width(6.dp))
+                NeoButton("Check updates", color = NeoYellow) { onCheckUpdate() }
             }
         }
 

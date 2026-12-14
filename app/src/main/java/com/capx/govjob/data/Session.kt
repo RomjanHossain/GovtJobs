@@ -23,4 +23,11 @@ class Session(context: Context) {
         set(value) {
             prefs.edit().putStringSet("job_snapshot", value).apply()
         }
+
+    /** Version whose update prompt the user dismissed - not asked again for that version. */
+    var dismissedUpdate: String?
+        get() = prefs.getString("dismissed_update", null)
+        set(value) {
+            prefs.edit().putString("dismissed_update", value).apply()
+        }
 }

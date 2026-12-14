@@ -1,6 +1,7 @@
 package com.capx.govjob
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -23,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +40,8 @@ import com.capx.govjob.data.JobWatcher
 import com.capx.govjob.data.Org
 import com.capx.govjob.data.PdfCache
 import com.capx.govjob.data.Session
+import com.capx.govjob.data.Updater
+import com.capx.govjob.ui.UpdateDialog
 import com.capx.govjob.ui.screens.AdmitCardsScreen
 import com.capx.govjob.ui.screens.DetailsScreen
 import com.capx.govjob.ui.screens.JobsScreen
@@ -49,6 +53,7 @@ import com.capx.govjob.ui.theme.NeoCream
 import com.capx.govjob.ui.theme.NeoGreen
 import com.capx.govjob.ui.theme.NeoInk
 import com.capx.govjob.ui.theme.NeoYellow
+import kotlinx.coroutines.launch
 
 sealed interface Screen {
     data object Jobs : Screen
@@ -78,15 +83,41 @@ fun App() {
     val pdfCache = remember { PdfCache(context) }
     val pageCache = remember { JobPageCache(context) }
     val bookmarks = remember { Bookmarks(context) }
+    val scope = rememberCoroutineScope()
     var screen by remember { mutableStateOf<Screen>(Screen.Jobs) }
     var detailsOrigin by remember { mutableStateOf<Screen>(Screen.Jobs) }
     var jobsOrg by remember { mutableStateOf<Org?>(null) }
+    val versionName = remember {
+        @Suppress("DEPRECATION")
+        val info = runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0)
+        }.getOrNull()
+        info?.versionName
+    }
+    var update by remember { mutableStateOf<Updater.UpdateInfo?>(null) }
+    var checkingUpdate by remember { mutableStateOf(false) }
+
+    fun checkForUpdate(manual: Boolean) {
+        if (checkingUpdate) return
+        checkingUpdate = true
+        scope.launch {
+            val info = Updater.check(versionName)
+            checkingUpdate = false
+            when {
+                info != null -> update = info
+                manual -> Toast.makeText(context, "You're on the latest version", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     LaunchedEffect(Unit) {
         pdfCache.evict(session.retentionDays)
         pageCache.evict(session.retentionDays)
         bookmarks.evictExpired()
         if (session.watcherEnabled) JobWatcher.schedule(context)
+        Updater.check(versionName)?.let { info ->
+            if (info.version != session.dismissedUpdate) update = info
+        }
     }
 
     BackHandler(enabled = screen != Screen.Jobs || jobsOrg != null) {
@@ -129,12 +160,21 @@ fun App() {
                     cache = pdfCache,
                     pageCache = pageCache,
                     session = session,
+                    versionName = versionName,
+                    onCheckUpdate = { checkForUpdate(manual = true) },
                     onOpen = { pdf -> screen = Screen.Viewer(pdf) }
                 )
                 is Screen.Viewer -> PdfViewerScreen(s.pdf, pdfCache)
             }
         }
         BottomBar(screen) { screen = it }
+    }
+
+    update?.let { info ->
+        UpdateDialog(info = info, currentVersion = versionName) {
+            session.dismissedUpdate = info.version
+            update = null
+        }
     }
 }
 
