@@ -3,6 +3,7 @@
 /local.properties
 /.idea/
 /graphify-out/
+/docs/
 .DS_Store
 /build
 /captures
