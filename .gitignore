@@ -5,6 +5,7 @@
 /graphify-out/
 /docs/
 /AGENTS.md
+/.opencode/
 .DS_Store
 /build
 /captures
